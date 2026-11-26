@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# 用官方 ImageBuilder 生成 P&W R619AC 128M 固件
+# 环境变量：VERSION LAN_IP SELECTED(空格分隔的包) EXTRA(空格分隔，-pkg 表示去掉)
+set -euo pipefail
+
+VERSION="${VERSION:-25.12.2}"
+LAN_IP="${LAN_IP:-192.168.2.1}"
+PROFILE="p2w_r619ac-128m"
+TARGET="ipq40xx/generic"
+ARCH="arm_cortex-a7_neon-vfpv4"
+BASE="https://downloads.immortalwrt.org/releases/${VERSION}"
+WORK="$(pwd)"
+
+echo "==> 版本 ${VERSION}，机型 ${PROFILE}"
+
+# 1. 下载并解压 ImageBuilder（25.x 是 .tar.zst，老版本可能是 .tar.xz）
+IB_NAME=$(curl -fsSL "${BASE}/targets/${TARGET}/" | grep -o 'immortalwrt-imagebuilder-[^"<>]*Linux-x86_64\.tar\.\(zst\|xz\)' | head -n1)
+[ -n "$IB_NAME" ] || { echo "找不到 ${VERSION} 的 ImageBuilder，请检查版本号"; exit 1; }
+echo "==> 下载 ${IB_NAME}"
+curl -fL --retry 3 -o "/tmp/${IB_NAME}" "${BASE}/targets/${TARGET}/${IB_NAME}"
+mkdir -p ib && tar -xf "/tmp/${IB_NAME}" -C ib --strip-components=1
+
+# 2. 拉取软件包索引，用来判断中文语言包是否存在
+: > /tmp/allpkgs.txt
+for feed in base luci packages; do
+  if curl -fsSL "${BASE}/packages/${ARCH}/${feed}/index.json" -o "/tmp/idx_${feed}.json"; then
+    python3 -c "import json,sys;print('\n'.join(json.load(open(sys.argv[1]))['packages'].keys()))" "/tmp/idx_${feed}.json" >> /tmp/allpkgs.txt
+  fi
+done
+
+# 3. 组合包列表：packages.txt + 勾选的插件 + 额外包
+LIST=$(sed 's/#.*//' "${WORK}/packages.txt" | tr -s ' \t\r\n' ' ')
+LIST="${LIST} ${SELECTED:-} ${EXTRA:-}"
+
+PKGS=()
+REMOVE=()
+for p in $LIST; do
+  case "$p" in
+    -*) REMOVE+=("$p") ;;
+    *)  PKGS+=("$p") ;;
+  esac
+done
+
+# 自动补中文语言包
+for p in "${PKGS[@]}"; do
+  if [[ "$p" == luci-app-* ]]; then
+    i18n="luci-i18n-${p#luci-app-}-zh-cn"
+    grep -qx "$i18n" /tmp/allpkgs.txt && PKGS+=("$i18n")
+  fi
+done
+
+FINAL=$(printf '%s\n' "${PKGS[@]}" "${REMOVE[@]}" | awk 'NF && !seen[$0]++' | tr '\n' ' ')
+echo "==> 包列表：${FINAL}"
+echo "$FINAL" > "${WORK}/packages.final.txt"
+
+# 4. 首次开机设置（只设 LAN IP，不含任何密码）
+rm -rf "${WORK}/ib/files" && mkdir -p "${WORK}/ib/files"
+[ -d "${WORK}/files" ] && cp -a "${WORK}/files/." "${WORK}/ib/files/"
+mkdir -p "${WORK}/ib/files/etc/uci-defaults"
+cat > "${WORK}/ib/files/etc/uci-defaults/99-custom-lan" <<EOF
+uci -q set network.lan.ipaddr='${LAN_IP}'
+uci -q commit network
+exit 0
+EOF
+
+# 5. 生成固件
+cd "${WORK}/ib"
+make image PROFILE="${PROFILE}" PACKAGES="${FINAL}" FILES="files" EXTRA_IMAGE_NAME="custom"
+
+OUT="${WORK}/ib/bin/targets/${TARGET}"
+mkdir -p "${WORK}/out"
+cp "${OUT}"/*"${PROFILE}"*squashfs-factory.ubi "${WORK}/out/"
+cp "${OUT}"/*"${PROFILE}"*squashfs-sysupgrade.bin "${WORK}/out/"
+cp "${OUT}"/*"${PROFILE}"*.manifest "${WORK}/out/" 2>/dev/null || true
+cp "${WORK}/packages.final.txt" "${WORK}/out/"
+cd "${WORK}/out" && sha256sum *.ubi *.bin > sha256sums.txt
+ls -lh "${WORK}/out"

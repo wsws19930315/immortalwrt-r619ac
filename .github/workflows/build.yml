@@ -1,0 +1,145 @@
+name: 编译 R619AC 128M ImmortalWrt
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'ImmortalWrt 版本号（如 25.12.2 / 24.10.7）'
+        default: '25.12.2'
+        required: true
+        type: string
+      lan_ip:
+        description: '默认 LAN 地址'
+        default: '192.168.2.1'
+        required: true
+        type: string
+      passwall:
+        description: 'PassWall 科学上网'
+        type: boolean
+        default: true
+      openclash:
+        description: 'OpenClash（和 PassWall 二选一为宜）'
+        type: boolean
+        default: false
+      homeproxy:
+        description: 'HomeProxy（sing-box）'
+        type: boolean
+        default: false
+      adguardhome:
+        description: 'AdGuard Home 去广告'
+        type: boolean
+        default: false
+      smartdns:
+        description: 'SmartDNS'
+        type: boolean
+        default: false
+      ddns:
+        description: '动态域名 DDNS（含腾讯 DNSPod / Cloudflare）'
+        type: boolean
+        default: true
+      samba4:
+        description: 'Samba4 网络共享'
+        type: boolean
+        default: true
+      upnp:
+        description: 'UPnP'
+        type: boolean
+        default: true
+      wol:
+        description: '网络唤醒 WOL'
+        type: boolean
+        default: true
+      ttyd:
+        description: '网页终端 ttyd'
+        type: boolean
+        default: true
+      zerotier:
+        description: 'ZeroTier 组网'
+        type: boolean
+        default: false
+      tailscale:
+        description: 'Tailscale 组网'
+        type: boolean
+        default: false
+      diskman:
+        description: '磁盘管理 DiskMan'
+        type: boolean
+        default: false
+      argon:
+        description: 'Argon 主题'
+        type: boolean
+        default: true
+      extra_packages:
+        description: '额外包（空格分隔；包名前加 - 表示去掉）'
+        default: ''
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装依赖
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 python3-setuptools zstd file
+
+      - name: 整理勾选的插件
+        id: sel
+        run: |
+          S=""
+          ${{ inputs.passwall }}    && S="$S luci-app-passwall"
+          ${{ inputs.openclash }}   && S="$S luci-app-openclash"
+          ${{ inputs.homeproxy }}   && S="$S luci-app-homeproxy"
+          ${{ inputs.adguardhome }} && S="$S luci-app-adguardhome"
+          ${{ inputs.smartdns }}    && S="$S luci-app-smartdns"
+          ${{ inputs.ddns }}        && S="$S luci-app-ddns ddns-scripts-dnspod ddns-scripts-dnspod-v3 ddns-scripts-cloudflare"
+          ${{ inputs.samba4 }}      && S="$S luci-app-samba4"
+          ${{ inputs.upnp }}        && S="$S luci-app-upnp"
+          ${{ inputs.wol }}         && S="$S luci-app-wol"
+          ${{ inputs.ttyd }}        && S="$S luci-app-ttyd"
+          ${{ inputs.zerotier }}    && S="$S luci-app-zerotier"
+          ${{ inputs.tailscale }}   && S="$S luci-app-tailscale-community"
+          ${{ inputs.diskman }}     && S="$S luci-app-diskman"
+          ${{ inputs.argon }}       && S="$S luci-theme-argon luci-app-argon-config"
+          echo "selected=$S" >> "$GITHUB_OUTPUT"
+          echo "勾选：$S"
+
+      - name: 生成固件
+        env:
+          VERSION: ${{ inputs.version }}
+          LAN_IP: ${{ inputs.lan_ip }}
+          SELECTED: ${{ steps.sel.outputs.selected }}
+          EXTRA: ${{ inputs.extra_packages }}
+        run: bash scripts/build.sh
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: r619ac-128m-${{ inputs.version }}-${{ github.run_number }}
+          path: out/*
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}-${{ github.run_number }}
+          name: ImmortalWrt ${{ inputs.version }} · R619AC 128M · 第 ${{ github.run_number }} 次构建
+          body: |
+            - 版本：ImmortalWrt ${{ inputs.version }}（官方 ImageBuilder，官方内核）
+            - 机型：P&W R619AC 128M NAND（p2w_r619ac-128m）
+            - 默认 LAN：${{ inputs.lan_ip }}，用户名 root，默认无密码，首次登录请设置
+            - 勾选插件：${{ steps.sel.outputs.selected }}
+            - 额外包：${{ inputs.extra_packages }}
+            - 完整包列表见 packages.final.txt
+
+            **刷机文件**
+            - `*-squashfs-factory.ubi`：在 OpBoot / Breed 等引导里刷（从第三方固件切过来用这个）
+            - `*-squashfs-sysupgrade.bin`：已经是官方 OpenWrt / ImmortalWrt 时，在 系统 → 备份/升级 里升级
+
+            刷机前请看 README 里的注意事项。
+          files: out/*
