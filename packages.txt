@@ -47,4 +47,6 @@ luci-app-filemanager
 luci-proto-relay
 luci-theme-argon
 luci-app-argon-config
-# 旧固件里有、ImmortalWrt 官方源没有的：adbyby-plus（用 AdGuardHome 代替）、accesscontrol、guest-wifi、sfe（新版自带流量卸载）、webadmin、tencentddns（改用 ddns + dnspod）、luci-app-sshguard（自制 ipk，需另打 apk）
+# 自制 SSH 登录预警（源码 github.com/yeyinghai/openwrt-safedog，编译时现打 apk）
+luci-app-sshguard
+# 旧固件里有、ImmortalWrt 官方源没有的：adbyby-plus（用 AdGuardHome 代替）、accesscontrol、guest-wifi、sfe（新版自带流量卸载）、webadmin、tencentddns（改用 ddns + dnspod）

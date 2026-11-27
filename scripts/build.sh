@@ -32,6 +32,15 @@ done
 LIST=$(sed 's/#.*//' "${WORK}/packages.txt" | tr -s ' \t\r\n' ' ')
 LIST="${LIST} ${SELECTED:-} ${EXTRA:-}"
 
+# 3.5 自制插件：luci-app-sshguard（SSH 登录预警），从 yeyinghai/openwrt-safedog 源码现打 apk 放进 ImageBuilder 本地包目录
+if echo " ${LIST} " | grep -q ' luci-app-sshguard '; then
+  echo "==> 打包 luci-app-sshguard"
+  rm -rf /tmp/safedog && git clone -q --depth 1 https://github.com/yeyinghai/openwrt-safedog.git /tmp/safedog
+  APK="${WORK}/ib/staging_dir/host/bin/apk" /tmp/safedog/build-apk.sh
+  cp /tmp/safedog/dist/*.apk "${WORK}/ib/packages/"
+  mkdir -p "${WORK}/out" && cp /tmp/safedog/dist/*.apk "${WORK}/out/"
+fi
+
 PKGS=()
 REMOVE=()
 for p in $LIST; do
@@ -73,5 +82,5 @@ cp "${OUT}"/*"${PROFILE}"*squashfs-factory.ubi "${WORK}/out/"
 cp "${OUT}"/*"${PROFILE}"*squashfs-sysupgrade.bin "${WORK}/out/"
 cp "${OUT}"/*"${PROFILE}"*.manifest "${WORK}/out/" 2>/dev/null || true
 cp "${WORK}/packages.final.txt" "${WORK}/out/"
-cd "${WORK}/out" && sha256sum *.ubi *.bin > sha256sums.txt
+cd "${WORK}/out" && sha256sum *.ubi *.bin *.apk 2>/dev/null > sha256sums.txt || true
 ls -lh "${WORK}/out"
