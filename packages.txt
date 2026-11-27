@@ -19,3 +19,32 @@ kmod-fs-ntfs3
 curl
 htop
 nano
+
+# ===== 与东海现用路由器（Lean 固件）插件保持一致，2026-11-27 =====
+luci-app-passwall
+luci-app-adguardhome
+luci-app-smartdns
+luci-app-ddns
+ddns-scripts-dnspod
+ddns-scripts-dnspod-v3
+luci-app-ipsec-vpnd
+luci-app-openvpn
+luci-app-zerotier
+luci-app-frpc
+luci-app-samba4
+luci-app-upnp
+luci-app-wol
+luci-app-ttyd
+luci-app-arpbind
+luci-app-autoreboot
+luci-app-cpufreq
+luci-app-nlbwmon
+luci-app-ramfree
+luci-app-vlmcsd
+luci-app-watchcat
+luci-app-appfilter
+luci-app-filemanager
+luci-proto-relay
+luci-theme-argon
+luci-app-argon-config
+# 旧固件里有、ImmortalWrt 官方源没有的：adbyby-plus（用 AdGuardHome 代替）、accesscontrol、guest-wifi、sfe（新版自带流量卸载）、webadmin、tencentddns（改用 ddns + dnspod）、luci-app-sshguard（自制 ipk，需另打 apk）
