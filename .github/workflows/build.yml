@@ -28,7 +28,7 @@ on:
       adguardhome:
         description: 'AdGuard Home 去广告'
         type: boolean
-        default: true
+        default: false
       smartdns:
         description: 'SmartDNS'
         type: boolean
