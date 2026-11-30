@@ -22,7 +22,7 @@ nano
 
 # ===== 与东海现用路由器（Lean 固件）插件保持一致，2026-11-27 =====
 -luci-app-passwall
-luci-app-adguardhome
+-luci-app-adguardhome
 -luci-app-smartdns
 -luci-app-ddns
 -ddns-scripts-dnspod
