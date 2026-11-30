@@ -36,7 +36,7 @@ on:
       ddns:
         description: '动态域名 DDNS（含腾讯 DNSPod / Cloudflare）'
         type: boolean
-        default: true
+        default: false
       samba4:
         description: 'Samba4 网络共享'
         type: boolean
