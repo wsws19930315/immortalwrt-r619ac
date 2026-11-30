@@ -10,13 +10,13 @@ on:
         type: string
       lan_ip:
         description: '默认 LAN 地址'
-        default: '192.168.2.1'
+        default: '192.168.1.1'
         required: true
         type: string
       passwall:
         description: 'PassWall 科学上网'
         type: boolean
-        default: true
+        default: false
       openclash:
         description: 'OpenClash（和 PassWall 二选一为宜）'
         type: boolean
@@ -24,11 +24,11 @@ on:
       homeproxy:
         description: 'HomeProxy（sing-box）'
         type: boolean
-        default: false
+        default: true
       adguardhome:
         description: 'AdGuard Home 去广告'
         type: boolean
-        default: false
+        default: true
       smartdns:
         description: 'SmartDNS'
         type: boolean
@@ -40,7 +40,7 @@ on:
       samba4:
         description: 'Samba4 网络共享'
         type: boolean
-        default: true
+        default: false
       upnp:
         description: 'UPnP'
         type: boolean
@@ -48,7 +48,7 @@ on:
       wol:
         description: '网络唤醒 WOL'
         type: boolean
-        default: true
+        default: false
       ttyd:
         description: '网页终端 ttyd'
         type: boolean
@@ -60,7 +60,7 @@ on:
       tailscale:
         description: 'Tailscale 组网'
         type: boolean
-        default: false
+        default: true
       diskman:
         description: '磁盘管理 DiskMan'
         type: boolean
@@ -68,7 +68,7 @@ on:
       argon:
         description: 'Argon 主题'
         type: boolean
-        default: true
+        default: false
       extra_packages:
         description: '额外包（空格分隔；包名前加 - 表示去掉）'
         default: ''
